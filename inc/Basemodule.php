@@ -2,7 +2,7 @@
 /**
  * VR Payment Prestashop
  *
- * This Prestashop module enables to process payments with VR Payment (https://www.vr-payment.de/).
+ * This Prestashop module enables to process payments with VR Payment (https://www.vr-payment.de).
  *
  * @author customweb GmbH (http://www.customweb.com/)
  * @copyright 2017 - 2026 customweb GmbH
@@ -42,6 +42,8 @@ class VRPaymentBasemodule
     const CK_INTEGRATION_TYPE_PAYMENT_PAGE = 1;
 
     const CK_CART_RECREATION = 'VRP_CART_RECREATION';
+
+    const CK_GDPR_MODE = 'VRP_GDPR_MODE';
 
     const CK_INVOICE = 'VRP_INVOICE_DOWNLOAD';
 
@@ -172,6 +174,7 @@ class VRPaymentBasemodule
         return Configuration::updateGlobalValue(self::CK_MAIL, true) &&
             Configuration::updateGlobalValue(self::CK_INTEGRATION, 0) &&
             Configuration::updateGlobalValue(self::CK_CART_RECREATION, true) &&
+            Configuration::updateGlobalValue(self::CK_GDPR_MODE, false) &&
             Configuration::updateGlobalValue(self::CK_INVOICE, true) &&
             Configuration::updateGlobalValue(self::CK_PACKING_SLIP, true) &&
             Configuration::updateGlobalValue(self::CK_LINE_ITEM_CONSISTENCY, true);
@@ -187,6 +190,7 @@ class VRPaymentBasemodule
             Configuration::deleteByName(self::CK_MAIL) &&
             Configuration::deleteByName(self::CK_INTEGRATION) &&
             Configuration::deleteByName(self::CK_CART_RECREATION) &&
+            Configuration::deleteByName(self::CK_GDPR_MODE) &&
             Configuration::deleteByName(self::CK_INVOICE) &&
             Configuration::deleteByName(self::CK_PACKING_SLIP) &&
             Configuration::deleteByName(self::CK_LINE_ITEM_CONSISTENCY) &&
@@ -298,6 +302,7 @@ class VRPaymentBasemodule
             self::CK_MAIL,
             self::CK_INTEGRATION,
             self::CK_CART_RECREATION,
+            self::CK_GDPR_MODE,
             self::CK_INVOICE,
             self::CK_PACKING_SLIP,
             self::CK_LINE_ITEM_CONSISTENCY,
@@ -357,6 +362,23 @@ class VRPaymentBasemodule
         if (Tools::isSubmit('submit' . $module->name . '_cart_recreation')) {
             if (! $module->getContext()->shop->isFeatureActive() || $module->getContext()->shop->getContext() == Shop::CONTEXT_SHOP) {
                 Configuration::updateValue(self::CK_CART_RECREATION, Tools::getValue(self::CK_CART_RECREATION));
+                $output .= $module->displayConfirmation($module->l('Settings updated', 'basemodule'));
+                $output .= self::executeSettingsChangedHook($module);
+            } else {
+                $output .= $module->displayError(
+                    $module->l('You can not store the configuration for all Shops or a Shop Group.', 'basemodule')
+                );
+            }
+        }
+        return $output;
+    }
+
+    public static function handleSaveGdprMode(VRPayment $module)
+    {
+        $output = "";
+        if (Tools::isSubmit('submit' . $module->name . '_gdpr_mode')) {
+            if (! $module->getContext()->shop->isFeatureActive() || $module->getContext()->shop->getContext() == Shop::CONTEXT_SHOP) {
+                Configuration::updateValue(self::CK_GDPR_MODE, Tools::getValue(self::CK_GDPR_MODE));
                 $output .= $module->displayConfirmation($module->l('Settings updated', 'basemodule'));
                 $output .= self::executeSettingsChangedHook($module);
             } else {
@@ -718,6 +740,61 @@ class VRPaymentBasemodule
     }
 
 
+    public static function getGdprModeForm(VRPayment $module)
+    {
+        $gdprModeConfig = array(
+            array(
+                'type' => 'switch',
+                'label' => $module->l('Enable GDPR Mode?', 'basemodule'),
+                'name' => self::CK_GDPR_MODE,
+                'is_bool' => true,
+                'values' => array(
+                    array(
+                        'id' => 'active_on',
+                        'value' => 1,
+                        'label' => $module->l('Enabled', 'basemodule')
+                    ),
+                    array(
+                        'id' => 'active_off',
+                        'value' => 0,
+                        'label' => $module->l('Disabled', 'basemodule')
+                    )
+                ),
+                'desc' => sprintf(
+                    $module->l('By enabling GDPR mode, no personal customer data (name, email, phone,
+                    date of birth, gender, street, postal code, city or customer id) is sent to %s until
+                    the customer presses the final order submit button. The billing/shipping country is
+                    still sent earlier, so payment method availability keeps working correctly.', 'basemodule'),
+                    'VR Payment'
+                ),
+                'lang' => false
+            )
+        );
+
+        return array(
+            'legend' => array(
+                'title' => $module->l('GDPR Mode Settings', 'basemodule')
+            ),
+            'input' => $gdprModeConfig,
+            'buttons' => array(
+                array(
+                    'title' => $module->l('Save All', 'basemodule'),
+                    'class' => 'pull-right',
+                    'type' => 'input',
+                    'icon' => 'process-icon-save',
+                    'name' => 'submit' . $module->name . '_all'
+                ),
+                array(
+                    'title' => $module->l('Save', 'basemodule'),
+                    'class' => 'pull-right',
+                    'type' => 'input',
+                    'icon' => 'process-icon-save',
+                    'name' => 'submit' . $module->name . '_gdpr_mode'
+                )
+            )
+        );
+    }
+
     public static function getIntegrationForm(VRPayment $module)
     {
         $iframeConfig = array(
@@ -822,6 +899,15 @@ class VRPaymentBasemodule
         $values = array();
         if (! $module->getContext()->shop->isFeatureActive() || $module->getContext()->shop->getContext() == Shop::CONTEXT_SHOP) {
             $values[self::CK_CART_RECREATION] = (bool) Configuration::get(self::CK_CART_RECREATION);
+        }
+        return $values;
+    }
+
+    public static function getGdprModeConfigValues(VRPayment $module)
+    {
+        $values = array();
+        if (! $module->getContext()->shop->isFeatureActive() || $module->getContext()->shop->getContext() == Shop::CONTEXT_SHOP) {
+            $values[self::CK_GDPR_MODE] = (bool) Configuration::get(self::CK_GDPR_MODE);
         }
         return $values;
     }
