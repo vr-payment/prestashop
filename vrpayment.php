@@ -32,7 +32,7 @@ class VRPayment extends PaymentModule
         $this->author = 'wallee AG';
         $this->bootstrap = true;
         $this->need_instance = 0;
-        $this->version = '2.0.8';
+        $this->version = '2.0.9';
         $this->displayName = 'VR Payment';
         $this->description = $this->l('This PrestaShop module enables to process payments with %s.');
         $this->description = sprintf($this->description, 'VR Payment');
@@ -150,6 +150,7 @@ class VRPayment extends PaymentModule
         $output .= VRPaymentBasemodule::handleSaveEmail($this);
         $output .= VRPaymentBasemodule::handleSaveIntegration($this);
         $output .= VRPaymentBasemodule::handleSaveCartRecreation($this);
+        $output .= VRPaymentBasemodule::handleSaveGdprMode($this);
         $output .= VRPaymentBasemodule::handleSaveFeeItem($this);
         $output .= VRPaymentBasemodule::handleSaveDownload($this);
         $output .= VRPaymentBasemodule::handleSaveSpaceViewId($this);
@@ -164,6 +165,7 @@ class VRPayment extends PaymentModule
             VRPaymentBasemodule::getEmailForm($this),
             VRPaymentBasemodule::getIntegrationForm($this),
             VRPaymentBasemodule::getCartRecreationForm($this),
+            VRPaymentBasemodule::getGdprModeForm($this),
             VRPaymentBasemodule::getFeeForm($this),
             VRPaymentBasemodule::getDocumentForm($this),
             VRPaymentBasemodule::getSpaceViewIdForm($this),
@@ -178,6 +180,7 @@ class VRPayment extends PaymentModule
             VRPaymentBasemodule::getEmailConfigValues($this),
             VRPaymentBasemodule::getIntegrationConfigValues($this),
             VRPaymentBasemodule::getCartRecreationConfigValues($this),
+            VRPaymentBasemodule::getGdprModeConfigValues($this),
             VRPaymentBasemodule::getFeeItemConfigValues($this),
             VRPaymentBasemodule::getDownloadConfigValues($this),
             VRPaymentBasemodule::getSpaceViewIdConfigValues($this),
